@@ -1,0 +1,12 @@
+JackLoom
+
+This project is a derivative work inspired by:
+  codex-astra-luna-orchestrator
+  https://github.com/donvito/codex-astra-luna-orchestrator
+
+The upstream project is licensed under the Apache License, Version 2.0.
+JackLoom retains that license; see LICENSE.
+
+JackLoom changes include the routing model, documentation, installers, and
+verification scripts. The upstream project and its contributors do not endorse
+this derivative.

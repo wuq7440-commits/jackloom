@@ -1,6 +1,6 @@
 # Fast Iteration
 
-Choose this preset when latency matters and you want Astra to orchestrate
+Choose this preset when latency matters and you want Terra to orchestrate
 quickly with Luna subagents.
 
 Add or merge this into:
@@ -8,7 +8,7 @@ Add or merge this into:
 `~/.codex/config.toml`
 
 ```toml
-model = "gpt-6-astra"
+model = "gpt-5.6-terra"
 model_reasoning_effort = "medium"
 service_tier = "fast"
 ```

@@ -62,7 +62,7 @@ If you want numbers that are comparable across configurations:
    fix, a multi-file feature, a cross-component bug, and a research-heavy
    change. Write the prompts down and reuse them verbatim.
 2. Run each task in at least two configurations:
-   - Baseline: Astra root only, `[agents] enabled = false`, no skill.
+   - Baseline: Terra root only, `[agents] enabled = false`, no skill.
    - Orchestrated: this setup as installed.
    - Optional floor: Luna root only, to see the cheapest possible run.
 3. Record for every run: per-model uncached input, cached input, output and
@@ -75,7 +75,7 @@ If you want numbers that are comparable across configurations:
 
 Suggested results table:
 
-| Task | Config | Astra uncached / cached / out | Luna uncached / cached / out | Subagents | Wall | 5h delta | 7d delta |
+| Task | Config | Terra uncached / cached / out | Luna uncached / cached / out | Subagents | Wall | 5h delta | 7d delta |
 |---|---|---|---|---:|---:|---:|---:|
 
 ## Reading the numbers
@@ -100,14 +100,14 @@ re-reads its own context on every response.
 The auto-review guardian threads are Codex's own approval reviewer, not part
 of this setup. They are small but not free.
 
-## Sample run
+## Historical Astra + Luna sample run
 
 One run, one repository, one Codex version. Treat it as a scale reference,
 not a benchmark.
 
 - Task: cross-component bug fix (file-watcher refresh on external rename) in
   a small TypeScript desktop app, about 16 source files and 6k lines.
-- Config: this setup as shipped. Astra root at `low`, Luna subagents at
+- Config: the pre-Terra setup. Astra root at `low`, Luna subagents at
   `medium`, Astra reviewer at `low`.
 - Codex `0.153.4`, Plus plan, 2026-09-07.
 - Agents spawned: explorer, worker, tester, reviewer (4). Three guardian
@@ -117,16 +117,16 @@ not a benchmark.
 
 | Thread | Role | Model / effort | Responses | Uncached in | Cached in | Output | Reasoning | Total | Duration |
 |---|---|---|---:|---:|---:|---:|---:|---:|---:|
-| `01a079f2` | root | gpt-6-astra / low | 83 | 118,590 | 4,668,928 | 6,860 | 900 | 4,794,378 | 13m49s |
+| `01a079f2` | root | legacy root model / low | 83 | 118,590 | 4,668,928 | 6,860 | 900 | 4,794,378 | 13m49s |
 | `01a079f4` | explorer | gpt-5.6-luna / medium | 11 | 50,574 | 538,880 | 2,701 | 727 | 592,155 | 1m34s |
 | `01a079f5` | tester | gpt-5.6-luna / medium | 27 | 56,318 | 1,313,024 | 5,329 | 1,918 | 1,374,671 | 11m05s |
 | `01a079f5` | worker | gpt-5.6-luna / medium | 34 | 67,089 | 1,842,688 | 8,868 | 1,599 | 1,918,645 | 7m12s |
-| `01a079fa` | reviewer | gpt-6-astra / low | 16 | 47,797 | 588,928 | 2,214 | 172 | 638,939 | 3m35s |
+| `01a079fa` | reviewer | legacy review model / low | 16 | 47,797 | 588,928 | 2,214 | 172 | 638,939 | 3m35s |
 
 | Model | Threads | Responses | Uncached in | Cached in | Output | Reasoning | Total |
 |---|---:|---:|---:|---:|---:|---:|---:|
 | gpt-5.6-luna | 3 | 72 | 173,981 | 3,694,592 | 16,898 | 4,244 | 3,885,471 |
-| gpt-6-astra | 2 | 99 | 166,387 | 5,257,856 | 9,074 | 1,072 | 5,433,317 |
+| legacy root/review models | 2 | 99 | 166,387 | 5,257,856 | 9,074 | 1,072 | 5,433,317 |
 | all | 5 | 171 | 340,368 | 8,952,448 | 25,972 | 5,316 | 9,318,788 |
 
 Cache hit rate on input: 96.3%.
@@ -146,25 +146,24 @@ Takeaways from this single run:
 
 In rough order of impact:
 
-- On Plus, move the root to Luna. The root is the largest line item in every
-  orchestrated session, so this saves more than any subagent change. The
-  installer does this when you select the Plus plan; for manual setups see
-  `plus-plan.md`:
+- On Plus, the installer keeps the root on Terra at high reasoning. If usage
+  is too high, lower the root reasoning effort or explicitly switch the root
+  to Luna; for manual setups see `plus-plan.md`:
 
   ```toml
   # Root
-  model = "gpt-5.6-luna"
-  model_reasoning_effort = "max"
+  model = "gpt-5.6-terra"
+  model_reasoning_effort = "high"
   ```
 
-- Do not orchestrate small tasks. The skill's delegation gate already says
-  this; enforce it by not invoking `$astra-orchestrator` for one-file edits.
+- Do not use a Scout or parallel workflow for simple tasks. Use `$jackloom`
+  with `Mode: fast`, or let `Mode: auto` select it when the path is clear.
 - Keep `max_concurrent_threads_per_session` low. Each extra concurrent
   subagent is a second full context being re-read on every response.
 - Ask subagents for short reports. The skill's "cost and context discipline"
   section exists because raw logs pasted into the root are re-read by the
   root on every subsequent response.
-- Skip the reviewer for low-risk changes. It is Astra, and it re-reads the
+- Skip the reviewer for low-risk changes. It is Terra, and it re-reads the
   diff and surrounding context.
 - Lower Luna to `low` reasoning for explorer and tester roles; output and
   reasoning tokens are a small share of the total, so this mainly shortens

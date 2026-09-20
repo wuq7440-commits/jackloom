@@ -13,9 +13,9 @@ $banner = @'
 | / ___ \ ___) || | |  _ <  / ___ \     |
 |/_/   \_\____/ |_| |_| \_\/_/   \_\    |
 |                                       |
-|       O R C H E S T R A T O R         |
-|   Plan and orchestrate with Astra.    |
-|          Execute with Luna.           |
+|            J A C K L O O M            |
+|   Route work before coordinating it.  |
+|     Keep coupled work with one owner. |
 +---------------------------------------+
 '@
 
@@ -52,8 +52,8 @@ function Read-Confirmation {
 
 function Read-Plan {
     [Console]::WriteLine('Codex plan:')
-    [Console]::WriteLine('  1) Pro  - GPT-6 Astra orchestrates, GPT-5.6 Luna executes, GPT-6 Astra reviews')
-    [Console]::WriteLine('  2) Plus - GPT-5.6 Luna (max reasoning) orchestrates, GPT-5.6 Luna executes, GPT-6 Astra reviews')
+    [Console]::WriteLine('  1) Pro  - GPT-5.6 Terra orchestrates, GPT-5.6 Luna executes, GPT-5.6 Terra reviews')
+    [Console]::WriteLine('  2) Plus - GPT-5.6 Terra (high reasoning) orchestrates, GPT-5.6 Luna executes, GPT-5.6 Terra reviews')
 
     while ($true) {
         [Console]::Write('Select plan [1/2] (default 1): ')
@@ -299,6 +299,40 @@ function Install-Component {
     return $true
 }
 
+function Migrate-LegacySkill {
+    param(
+        [Parameter(Mandatory)]
+        [string]$TargetDirectory
+    )
+
+    $legacyPath = Join-Path $TargetDirectory '.agents\skills\astra-orchestrator'
+    $legacyItem = Get-Item -LiteralPath $legacyPath -Force -ErrorAction SilentlyContinue
+    if ($null -eq $legacyItem) {
+        return
+    }
+
+    if ((-not $legacyItem.PSIsContainer) -or (($legacyItem.Attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0)) {
+        [Console]::Error.WriteLine("Legacy skill was preserved because it is not a regular directory: $legacyPath")
+        return
+    }
+
+    $nestedLink = Find-ReparsePoint -Path $legacyPath
+    if ($null -ne $nestedLink) {
+        [Console]::Error.WriteLine("Legacy skill was preserved because it contains a symbolic link or junction: $nestedLink")
+        return
+    }
+
+    [Console]::WriteLine("Legacy skill detected: $legacyPath")
+    [Console]::WriteLine('Its contents are preserved by default. Keeping both skills may leave the old one discoverable.')
+    if (-not (Read-Confirmation -Prompt 'Remove this legacy skill directory now?' -DefaultYes $false)) {
+        [Console]::WriteLine('Legacy skill kept.')
+        return
+    }
+
+    Remove-Item -LiteralPath $legacyPath -Recurse -Force
+    [Console]::WriteLine('Removed legacy astra-orchestrator skill.')
+}
+
 try {
     [Console]::Write('Target repository path: ')
     $targetPath = [Console]::In.ReadLine()
@@ -320,13 +354,14 @@ try {
     }
 
     $plan = Read-Plan
-    $stagingDirectory = Join-Path ([IO.Path]::GetTempPath()) ("astra-setup-" + [Guid]::NewGuid().ToString('N'))
+    $stagingDirectory = Join-Path ([IO.Path]::GetTempPath()) ("jackloom-setup-" + [Guid]::NewGuid().ToString('N'))
     New-Item -ItemType Directory -Path $stagingDirectory | Out-Null
     $stagedCodex = New-StagedCodex -Plan $plan -StagingDirectory $stagingDirectory
 
     $installed = 0
+    $agentsInstalled = $false
     foreach ($component in '.codex', '.agents', 'AGENTS.md') {
-        if (Read-Confirmation -Prompt "Install $component?" -DefaultYes $true) {
+        if (Read-Confirmation -Prompt "Install ${component}?" -DefaultYes $true) {
             $result = if ($component -eq '.codex') {
                 Install-Component -Name $component -TargetDirectory $targetDirectory -SourcePath $stagedCodex
             }
@@ -335,11 +370,19 @@ try {
             }
             if ($result) {
                 $installed++
+                if ($component -eq '.agents') {
+                    $agentsInstalled = $true
+                }
             }
         }
         else {
             [Console]::WriteLine("Skipped $component.")
         }
+    }
+
+    if ($agentsInstalled) {
+        [Console]::WriteLine('JackLoom skill installed at .agents/skills/jackloom.')
+        Migrate-LegacySkill -TargetDirectory $targetDirectory
     }
 
     [Console]::WriteLine()

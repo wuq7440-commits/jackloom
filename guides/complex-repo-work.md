@@ -8,7 +8,7 @@ Add or merge this into:
 `~/.codex/config.toml`
 
 ```toml
-model = "gpt-6-astra"
+model = "gpt-5.6-terra"
 model_reasoning_effort = "high"
 service_tier = "standard"
 ```

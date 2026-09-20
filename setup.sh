@@ -12,9 +12,9 @@ cat <<'BANNER'
 | / ___ \ ___) || | |  _ <  / ___ \     |
 |/_/   \_\____/ |_| |_| \_\/_/   \_\    |
 |                                       |
-|       O R C H E S T R A T O R         |
-|   Plan and orchestrate with Astra.    |
-|          Execute with Luna.           |
+|            J A C K L O O M            |
+|   Route work before coordinating it.  |
+|     Keep coupled work with one owner. |
 +---------------------------------------+
 BANNER
 printf '%s\n' 'Interactive project setup'
@@ -119,8 +119,8 @@ merge_conflicts() {
 
 select_plan() {
     printf '%s\n' 'Codex plan:'
-    printf '%s\n' '  1) Pro  - GPT-6 Astra orchestrates, GPT-5.6 Luna executes, GPT-6 Astra reviews'
-    printf '%s\n' '  2) Plus - GPT-5.6 Luna (max reasoning) orchestrates, GPT-5.6 Luna executes, GPT-6 Astra reviews'
+    printf '%s\n' '  1) Pro  - GPT-5.6 Terra orchestrates, GPT-5.6 Luna executes, GPT-5.6 Terra reviews'
+    printf '%s\n' '  2) Plus - GPT-5.6 Terra (high reasoning) orchestrates, GPT-5.6 Luna executes, GPT-5.6 Terra reviews'
 
     while :; do
         printf '%s' 'Select plan [1/2] (default 1): '
@@ -213,6 +213,35 @@ copy_component() {
     component_installed=yes
 }
 
+migrate_legacy_skill() {
+    legacy_skill_dir=$target_dir/.agents/skills/astra-orchestrator
+
+    if [ ! -e "$legacy_skill_dir" ] && [ ! -L "$legacy_skill_dir" ]; then
+        return
+    fi
+
+    if [ -L "$legacy_skill_dir" ] || [ ! -d "$legacy_skill_dir" ]; then
+        printf 'Legacy skill was preserved because it is not a regular directory: %s\n' "$legacy_skill_dir" >&2
+        return
+    fi
+
+    nested_link=$(find "$legacy_skill_dir" -type l -print -quit)
+    if [ -n "$nested_link" ]; then
+        printf 'Legacy skill was preserved because it contains a symbolic link: %s\n' "$nested_link" >&2
+        return
+    fi
+
+    printf 'Legacy skill detected: %s\n' "$legacy_skill_dir"
+    printf '%s\n' 'Its contents are preserved by default. Keeping both skills may leave the old one discoverable.'
+    if ! confirm 'Remove this legacy skill directory now?' no; then
+        printf '%s\n' 'Legacy skill kept.'
+        return
+    fi
+
+    rm -rf -- "$legacy_skill_dir"
+    printf '%s\n' 'Removed legacy astra-orchestrator skill.'
+}
+
 plan=pro
 staging_dir=
 trap cleanup_staging EXIT
@@ -220,6 +249,7 @@ select_plan
 stage_codex
 
 installed=0
+agents_installed=no
 for component in .codex .agents AGENTS.md; do
     if confirm "Install $component?" yes; then
         if [ "$component" = .codex ]; then
@@ -229,11 +259,19 @@ for component in .codex .agents AGENTS.md; do
         fi
         if [ "$component_installed" = yes ]; then
             installed=$((installed + 1))
+            if [ "$component" = .agents ]; then
+                agents_installed=yes
+            fi
         fi
     else
         printf 'Skipped %s.\n' "$component"
     fi
 done
+
+if [ "$agents_installed" = yes ]; then
+    printf '%s\n' 'JackLoom skill installed at .agents/skills/jackloom.'
+    migrate_legacy_skill
+fi
 
 printf '\nSetup complete. %s component(s) installed in %s (plan: %s).\n' "$installed" "$target_dir" "$plan"
 printf '%s\n' 'See guides/ for optional Codex model and Fast-mode configurations.'

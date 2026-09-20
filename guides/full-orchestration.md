@@ -1,24 +1,24 @@
-# Full Astra + Luna Orchestration
+# Full Terra + Luna Orchestration
 
-Choose this preset when you want Astra to plan, orchestrate, and review while
+Choose this preset when you want Terra to plan, orchestrate, and review while
 Luna handles the execution roles.
 
 The topology is:
 
 ```text
-Astra root
+Terra root
 ├── Luna explorer
 ├── Luna worker
 ├── Luna tester
 ├── Luna researcher
-└── Astra reviewer
+└── Terra reviewer
 ```
 
 Put the root settings in the project-scoped `.codex/config.toml`, or merge
 them into `~/.codex/config.toml` for a personal/global setup:
 
 ```toml
-model = "gpt-6-astra"
+model = "gpt-5.6-terra"
 model_reasoning_effort = "medium"
 service_tier = "fast"
 
@@ -39,8 +39,8 @@ model_reasoning_effort = "medium"
 
 ```toml
 # reviewer.toml
-model = "gpt-6-astra"
-model_reasoning_effort = "low"
+model = "gpt-5.6-terra"
+model_reasoning_effort = "high"
 ```
 
 The role files override the inherited `[agents]` defaults. Keep those explicit
