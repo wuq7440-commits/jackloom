@@ -1,6 +1,6 @@
 # JackLoom Routing
 
-JackLoom is installed per project at `.agents/skills/jackloom/SKILL.md` and
+JackLoom can be installed for one user or one project and
 is invoked with `$jackloom`. It routes work to the smallest workflow that can
 preserve the required business decisions and verification evidence.
 
@@ -62,8 +62,8 @@ API behavior that another worker also needs, the contract is not frozen. Use
 ## Installation and legacy migration
 
 The normal installer copies JackLoom into the selected target project's
-`.agents` directory. It does not make JackLoom global. For global use, copy
-the folder manually to `~/.agents/skills/jackloom/`.
+`.agents` directory. For global use, follow the
+[global setup guide](../README.md#global-setup) and check for duplicate skills.
 
 When a target contains the legacy `astra-orchestrator` directory, the
 installer installs JackLoom first and then offers to remove the legacy

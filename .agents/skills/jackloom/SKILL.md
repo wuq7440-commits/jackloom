@@ -3,7 +3,7 @@ name: jackloom
 description: Use JackLoom for explicit routing requests, meaningful collaboration or high-risk independent review. Skip this skill for ordinary single-agent work. Supports 单体模式, 节省模式, 均衡模式 and 深度模式.
 ---
 
-# JackLoom 2.1
+# JackLoom 2.2
 
 ## Solo by default
 
@@ -26,7 +26,7 @@ when its purpose is met. Respect runtime rules and user restrictions.
 
 ## Budget and approvals
 
-Treat budget and execution mode as independent. Read the installed project
+Treat budget and execution mode as independent. Read the effective user and project
 config and named roles when needed. Balanced is the fallback budget for collaboration only.
 A user can request Eco (节省模式), Balanced (均衡模式) or Deep (深度模式)
 for one task. Never rewrite persistent settings for a one-task request.
@@ -45,11 +45,11 @@ to switch an active root. If a requested model cannot be selected, disclose
 the limitation and retain the required permissions. Use the lower of the
 budget and runtime concurrency limits. Zero children is normal.
 
-Before any write, read applicable AGENTS.md and inspect git status. For work
-requiring a Spec, enforce SPECIFY -> PLAN -> TASKS -> IMPLEMENT, including
-the project's required documents, approval at each stage and explicit scope.
-Until approved, restrict agents to discovery or the authorized planning stage.
-If scope changes, return to the required approval gate. All modes respect it.
+Before writing, read applicable project instructions and inspect Git status
+when inside a repository. Honor each project's own approval stages. Only in
+projects that require this Spec workflow, enforce
+SPECIFY -> PLAN -> TASKS -> IMPLEMENT and the required confirmations.
+Never impose a different project's business rules or approval process.
 
 ## Invocation and modes
 
@@ -219,9 +219,8 @@ the same files without an explicit sequential hand-off.
 - Before completion, inspect the final diff and run the highest-value checks
   appropriate to the selected mode. State any verification that could not run.
 
-## Project scope
+## Installation scope
 
-This Skill is active because it is installed at
-`<project>/.agents/skills/jackloom/SKILL.md`. It applies to that project.
-Copying it to a global Codex skills directory is a separate, explicit choice
-and is not performed by this workflow.
+A user installation serves projects under this account. A project installation
+travels with a repository. Follow applicable local instructions and overrides.
+Change installation scope only on explicit request.

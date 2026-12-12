@@ -1,17 +1,78 @@
-# JackLoom 2.1
+# JackLoom 2.2
 
-JackLoom gives Codex a project-level policy for deciding when to delegate.
+[**中文完整使用指南**](guides/usage-zh.md) · [从 2.1 升级](guides/usage-zh.md#upgrade) · [常见问题与恢复](guides/usage-zh.md#troubleshooting)
+
+JackLoom gives Codex a user or project policy for deciding when to delegate.
 GPT-6.3 Astra handles routine development, testing and self-review on its own.
 You can work across several files or a full UI/API change without starting
 another agent.
 
-**中文速览** · 默认由主控独立完成日常开发。明确要求全程单体时，在提示中写
+**中文速览** · 在 JackLoom 源码根目录运行 `python scripts/jackloom_global.py install`，再执行 `python scripts/jackloom_global.py doctor`。新开 Codex 会话后，已有项目和新项目均可使用。
+默认由主控独立完成日常开发。明确要求全程单体时，在提示中写
 `Mode: solo`。需要协作时，默认的 Balanced 档最多允许 3 个子智能体并发。
 已有项目升级前请保留自己的 `AGENTS.md`，检查安装器列出的覆盖范围。
 
-[Install](#project-setup) · [Choose a mode](#using-the-skill) · [Switch profiles](#project-profiles) · [Measure usage](#measure-usage)
+[Global setup](#global-setup) · [Project setup](#project-setup) · [Choose a mode](#using-the-skill) · [Switch profiles](#project-profiles) · [Measure usage](#measure-usage)
 
-## What's new in 2.1
+## Global setup
+
+Version 2.2 adds a user installation for existing and future projects.
+Use Python 3.11+ from a trusted checkout. On Windows, global writes require
+3.11.10 or later in the 3.11 series, 3.12.4 or later in the 3.12 series,
+or 3.13+. Use `python3` where needed.
+
+```sh
+git clone https://github.com/wuq7440-commits/jackloom.git
+cd jackloom
+python scripts/jackloom_global.py install --dry-run
+python scripts/jackloom_global.py install
+python scripts/jackloom_global.py doctor
+```
+
+Start a fresh Codex session. The global installer leaves project files alone.
+
+| Location | Behavior |
+| --- | --- |
+| `~/.agents/skills/jackloom/SKILL.md` | Shared user skill |
+| `~/.codex/AGENTS.md` | Adds a marked routing section alongside personal instructions |
+| `~/.codex/config.toml` | Fills missing root model, effort and child limit. Preserves plugins, MCP settings, approval and sandbox defaults |
+| `~/.codex/agents/*.toml` | Five named Balanced roles. Existing unmanaged names block installation |
+| `~/.codex/jackloom/` | Installation record and backups |
+
+`CODEX_HOME` redirects the Codex files. The skill stays in the user's home.
+Keep one owning Codex home per account. Existing model choices and limits
+win. The shared setting `agents.max_threads` supports older CLI versions.
+Use named roles for model routing. Unnamed children follow host defaults.
+Projects may override personal settings.
+
+### Update, diagnose and remove
+
+```sh
+git pull --ff-only
+python scripts/jackloom_global.py update --dry-run
+python scripts/jackloom_global.py update
+python scripts/jackloom_global.py doctor --project ../my-project
+python scripts/jackloom_global.py backup
+python scripts/jackloom_global.py uninstall --dry-run
+```
+
+Updates use this checkout. Doctor checks the installed version, managed
+content, available local model cache, known project roots and additional
+`--project` folders. A cached model does not guarantee account access.
+
+If a project has its own copy, disable only its skill on this machine with
+`python scripts/jackloom_global.py update --prefer-global ../my-project`.
+Repeat the option for multiple projects. Local role overrides remain intact.
+
+Run `python scripts/jackloom_global.py uninstall` to remove managed files
+and blocks, including skill exclusions added by the installer. Modified
+managed files and ambiguous TOML changes stop the operation. Close other
+config editors first. Changes create timestamped backups in the Codex home
+under `jackloom/backups/`. The manifest maps saved files to their paths.
+Backups remain after uninstall and may contain sensitive settings. Keep
+them private.
+
+## Routing behavior
 
 - **Solo by default.** The root investigates first. Automatic routing can add
   an explorer for a specific blocker or split independent work once the
@@ -148,7 +209,7 @@ for tasks that need them. See [routing examples](guides/jackloom-routing.md).
 
 ## Project profiles
 
-The installer selects **Balanced**. The configured model IDs are
+The project installer selects **Balanced**. The profile switcher below edits project files only. The configured model IDs are
 `gpt-6.3-astra`, `gpt-6.2-sol` and `gpt-6-luna`. Limits count concurrent
 children and exclude the root.
 

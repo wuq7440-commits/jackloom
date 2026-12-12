@@ -35,7 +35,7 @@ class Profiles(unittest.TestCase):
             root = tomllib.loads(config.read_text())
             self.assertEqual(root["model"], "gpt-6.3-astra")
             self.assertEqual(root["approval_policy"], "never")
-            self.assertEqual(root["agents"]["max_concurrent_threads_per_session"], cap)
+            self.assertEqual(root["agents"]["max_threads"], cap)
             for path in (self.directory / "agents").glob("*.toml"):
                 role = tomllib.loads(path.read_text())
                 support = "gpt-6.2-sol" if name == "deep" else "gpt-6-luna"

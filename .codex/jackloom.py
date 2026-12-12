@@ -19,9 +19,7 @@ def settings(profile):
     effort, limit, support, worker, review = PRESETS[profile]
     yield "config.toml", {
         "model": ASTRA, "model_reasoning_effort": effort,
-        "agents.max_concurrent_threads_per_session": limit,
-        "agents.default_subagent_model": support,
-        "agents.default_subagent_reasoning_effort": "medium",
+        "agents.max_threads": limit,
     }
     for role in ("explorer", "researcher", "tester", "worker", "reviewer"):
         model, level = support, "medium"
@@ -65,7 +63,7 @@ def run(directory, profile, apply=False):
         text = old.decode("utf-8")
         config = tomllib.loads(text)
         if name == "config.toml":
-            if config["agents"].get("enabled") is not True:
+            if config["agents"].get("enabled") is False:
                 raise ValueError("agents disabled")
         elif config.get("name") != path.stem:
             raise ValueError(f"role mismatch: {name}")
