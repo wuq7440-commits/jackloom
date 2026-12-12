@@ -52,8 +52,8 @@ function Read-Confirmation {
 
 function Read-Plan {
     [Console]::WriteLine('Codex plan:')
-    [Console]::WriteLine('  1) Pro  - GPT-5.6 Terra orchestrates, GPT-5.6 Luna executes, GPT-5.6 Terra reviews')
-    [Console]::WriteLine('  2) Plus - GPT-5.6 Terra (high reasoning) orchestrates, GPT-5.6 Luna executes, GPT-5.6 Terra reviews')
+    [Console]::WriteLine('  1) Pro  - Balanced: Astra 6.3 root/review, Sol 6.2 worker, Luna 6 support')
+    [Console]::WriteLine('  2) Plus - Balanced: Astra 6.3 root/review, Sol 6.2 worker, Luna 6 support')
 
     while ($true) {
         [Console]::Write('Select plan [1/2] (default 1): ')
@@ -363,6 +363,8 @@ try {
     foreach ($component in '.codex', '.agents', 'AGENTS.md') {
         if (Read-Confirmation -Prompt "Install ${component}?" -DefaultYes $true) {
             $result = if ($component -eq '.codex') {
+                & python -I (Join-Path $stagedCodex 'jackloom.py') --apply balanced | Out-Host
+                if ($LASTEXITCODE -ne 0) { throw 'Balanced staging failed. Check Python 3.11+ and project templates.' }
                 Install-Component -Name $component -TargetDirectory $targetDirectory -SourcePath $stagedCodex
             }
             else {
@@ -387,7 +389,7 @@ try {
 
     [Console]::WriteLine()
     [Console]::WriteLine("Setup complete. $installed component(s) installed in $targetDirectory (plan: $plan).")
-    [Console]::WriteLine('See guides/ for optional Codex model and Fast-mode configurations.')
+    [Console]::WriteLine('Check installed settings with python .codex/jackloom.py --check (Python 3.11+).')
 }
 catch {
     [Console]::Error.WriteLine("Setup cancelled: $($_.Exception.Message)")

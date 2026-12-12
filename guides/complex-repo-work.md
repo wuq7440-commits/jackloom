@@ -1,17 +1,14 @@
-# Complex Repository Work
+# Complex repository work
 
-Choose this preset for architecture changes, difficult debugging, and work
-where higher-confidence reasoning matters more than latency.
+Keep coupled changes vertical. Freeze shared contracts before parallel work. Require independent review for high-risk changes. File or module count alone never triggers review.
 
-Add or merge this into:
+For a single task, request Deep in your prompt. For a persistent
+project switch, run these commands in the installed project with Python 3.11+
+and start a new session.
 
-`~/.codex/config.toml`
-
-```toml
-model = "gpt-5.6-terra"
-model_reasoning_effort = "high"
-service_tier = "standard"
+```sh
+python .codex/jackloom.py --apply deep
+python .codex/jackloom.py --check deep
 ```
 
-If your Codex version does not support `service_tier`, remove that line and
-keep the model and reasoning settings.
+See [profile settings](../README.md#project-profiles) and [routing](jackloom-routing.md).

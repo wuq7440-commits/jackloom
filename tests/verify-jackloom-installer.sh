@@ -27,7 +27,9 @@ run_setup() {
 target=$test_root/target-project
 mkdir -p "$target"
 
-fresh_output=$(run_setup "$target" '' '' '' '')
+fresh_output=$(run_setup "$target" plus '' '' '')
+assert_true cmp "$target/.codex/config.toml" "$repository_root/.codex/config.plus.toml"
+assert_true cmp "$target/.codex/agents/worker.toml" "$repository_root/.codex/agents/worker.toml"
 assert_true test -f "$target/.agents/skills/jackloom/SKILL.md"
 assert_true test ! -e "$target/.agents/skills/astra-orchestrator"
 case "$fresh_output" in

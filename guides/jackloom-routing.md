@@ -9,19 +9,20 @@ preserve the required business decisions and verification evidence.
 Add one directive after `$jackloom` when you want to choose explicitly:
 
 ```text
-Mode: auto | analyze | fast | vertical | parallel
+Mode: auto | solo | analyze | fast | vertical | parallel
 ```
 
-`auto` is the default. A user-selected mode takes precedence over automatic
+`auto` starts in Solo. Budgets only limit delegation. A user-selected mode takes precedence over automatic
 routing.
 
 | Mode | Use it for | What happens |
 | --- | --- | --- |
+| `solo` | Explicit single-agent request | Zero delegates. Report any required independent review as pending. |
 | `fast` | A small, known, single-behavior change | The root works directly and runs focused verification. |
-| `vertical` | A coupled schema-to-API-to-test or equivalent business chain | One root owns discovery, decisions, implementation, and verification. |
+| `vertical` | A coupled schema-to-API-to-test or equivalent business chain | The root decides the contract. One owner implements the full chain. |
 | `parallel` | Independent workstreams with a written frozen contract | The root assigns non-overlapping ownership after freezing the contract. |
-| `analyze` | You want evidence before choosing | A read-only Routing Scout returns a Routing Card; the root then selects a mode. |
-| `auto` | You did not choose a mode | The root uses `fast` when clear, otherwise asks the Scout to assess coupling. |
+| `analyze` | You want evidence before choosing | Root prepares the Routing Card. An independent Scout is opt-in. |
+| `auto` | You did not choose a mode | Stay solo except for a concrete diagnostic blocker, valuable independent work, explicit collaboration or mandatory review. |
 
 ## Routing Scout
 

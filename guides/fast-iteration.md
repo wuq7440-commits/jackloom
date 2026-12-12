@@ -1,17 +1,14 @@
-# Fast Iteration
+# Fast iteration
 
-Choose this preset when latency matters and you want Terra to orchestrate
-quickly with Luna subagents.
+Use Mode: fast for known low-risk changes. Run focused checks directly.
 
-Add or merge this into:
+For a single task, request Eco in your prompt. For a persistent
+project switch, run these commands in the installed project with Python 3.11+
+and start a new session.
 
-`~/.codex/config.toml`
-
-```toml
-model = "gpt-5.6-terra"
-model_reasoning_effort = "medium"
-service_tier = "fast"
+```sh
+python .codex/jackloom.py --apply eco
+python .codex/jackloom.py --check eco
 ```
 
-If your Codex version does not support `service_tier`, remove that line and
-keep the model and reasoning settings.
+See [profile settings](../README.md#project-profiles) and [routing](jackloom-routing.md).

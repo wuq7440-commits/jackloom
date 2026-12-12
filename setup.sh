@@ -119,8 +119,8 @@ merge_conflicts() {
 
 select_plan() {
     printf '%s\n' 'Codex plan:'
-    printf '%s\n' '  1) Pro  - GPT-5.6 Terra orchestrates, GPT-5.6 Luna executes, GPT-5.6 Terra reviews'
-    printf '%s\n' '  2) Plus - GPT-5.6 Terra (high reasoning) orchestrates, GPT-5.6 Luna executes, GPT-5.6 Terra reviews'
+    printf '%s\n' '  1) Pro  - Balanced: Astra 6.3 root/review, Sol 6.2 worker, Luna 6 support'
+    printf '%s\n' '  2) Plus - Balanced: Astra 6.3 root/review, Sol 6.2 worker, Luna 6 support'
 
     while :; do
         printf '%s' 'Select plan [1/2] (default 1): '
@@ -221,7 +221,7 @@ migrate_legacy_skill() {
     fi
 
     if [ -L "$legacy_skill_dir" ] || [ ! -d "$legacy_skill_dir" ]; then
-        printf 'Legacy skill was preserved because it is not a regular directory: %s\n' "$legacy_skill_dir" >&2
+        printf 'Legacy skill was preserved because it is a symbolic link or not a regular directory: %s\n' "$legacy_skill_dir" >&2
         return
     fi
 
@@ -253,6 +253,9 @@ agents_installed=no
 for component in .codex .agents AGENTS.md; do
     if confirm "Install $component?" yes; then
         if [ "$component" = .codex ]; then
+            python_cmd=python3
+            if ! python3 -I -c "import tomllib" >/dev/null 2>&1; then python_cmd=python; fi
+            "$python_cmd" -I "$staged_codex/jackloom.py" --apply balanced || exit 1
             copy_component "$component" "$staged_codex"
         else
             copy_component "$component"
@@ -274,4 +277,4 @@ if [ "$agents_installed" = yes ]; then
 fi
 
 printf '\nSetup complete. %s component(s) installed in %s (plan: %s).\n' "$installed" "$target_dir" "$plan"
-printf '%s\n' 'See guides/ for optional Codex model and Fast-mode configurations.'
+printf '%s\n' 'Check installed settings with python .codex/jackloom.py --check (Python 3.11+).'

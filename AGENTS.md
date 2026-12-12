@@ -1,12 +1,15 @@
 # Codex project instructions
 
-Use the `jackloom` skill when repository work needs an explicit execution
-decision, routing analysis, or coordinated agents. Do not delegate trivial
-work merely for parallelism, and do not treat multi-file scope alone as a
-reason to delegate.
+Start with zero subagents. Handle routine work directly, including multi-file
+features, investigation, testing and self-review. Skip routing overhead.
+Use the `jackloom` skill for explicit mode requests, a concrete diagnostic
+blocker, valuable independent workstreams, or required high-risk review.
+Database migrations, destructive data changes, permissions, payments,
+production configuration, security-sensitive behavior and major architecture
+changes require independent review. Explicit Solo forbids delegation.
+Report any resulting review gap. Honor project approval stages in every mode.
 
 The root agent owns architecture, decomposition, integration, and final verification.
-Prefer specialized subagents for bounded exploration, implementation, testing, review, and technical research.
 
 Do not delegate trivial work merely for parallelism.
 Do not let multiple implementation agents edit the same files without explicit ownership boundaries.

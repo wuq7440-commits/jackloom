@@ -45,11 +45,25 @@ scripts/token_usage.py --latest --date 2026-09-07
 
 # Machine-readable output
 scripts/token_usage.py --root 01a079f2 --format json
+
+# Restrict a report to one root turn and include child responses by timestamp
+scripts/token_usage.py --root 01a079f2 --turn latest --date 2026-09-07
+scripts/token_usage.py --root 01a079f2 --turn 01a079f3 --date 2026-09-07
 ```
 
 Omitting `--date` scans the whole sessions directory, which is slower.
 Codex auto-review (guardian) threads are listed but excluded from totals by
 default; add `--include-guardian` to count them.
+
+`--turn` requires `--root`. `latest` selects the newest `task_started` turn in
+that root session. A turn-id prefix must match exactly one root turn. The
+window starts at that root turn's timestamp and ends at the next root turn,
+while child-thread records are included when their timestamps fall in the
+same window. Per-turn reports do not use cumulative `token_count` values as a
+fallback, because those counters cannot be assigned to one turn. Old logs
+without `token_usage_record` entries can therefore show zero usage. Rate-limit
+percentages are account-wide quota windows, so they cannot be attributed
+precisely to one root turn or session.
 
 If you have a plain root-only session to compare against, run the same
 command with its id. The script works for sessions with zero subagents.
@@ -62,8 +76,8 @@ If you want numbers that are comparable across configurations:
    fix, a multi-file feature, a cross-component bug, and a research-heavy
    change. Write the prompts down and reuse them verbatim.
 2. Run each task in at least two configurations:
-   - Baseline: Terra root only, `[agents] enabled = false`, no skill.
-   - Orchestrated: this setup as installed.
+   - Baseline: Astra root only, `[agents] enabled = false`, no skill.
+   - Orchestrated: Astra root with Sol review and Luna execution agents.
    - Optional floor: Luna root only, to see the cheapest possible run.
 3. Record for every run: per-model uncached input, cached input, output and
    reasoning tokens; number of subagents spawned; wall time; and the change
@@ -75,35 +89,22 @@ If you want numbers that are comparable across configurations:
 
 Suggested results table:
 
-| Task | Config | Terra uncached / cached / out | Luna uncached / cached / out | Subagents | Wall | 5h delta | 7d delta |
-|---|---|---|---|---:|---:|---:|---:|
+| Task | Config | Astra uncached / cached / out | Sol uncached / cached / out | Luna uncached / cached / out | Subagents | Wall | 5h delta | 7d delta |
+|---|---|---|---|---|---:|---:|---:|---:|
 
 ## Reading the numbers
 
-Cached input dominates. In the sample below 96% of input tokens were cache
-hits. A raw `total_tokens` figure therefore overstates cost by more than an
-order of magnitude. Always look at uncached input and output separately.
-
-Rate-limit percentages are what Plus and Pro users actually pay with. The
-plan is metered on the 5-hour and 7-day windows, not on raw tokens, and the
-mapping from tokens to window usage is not published and may differ by
-model. The `used_percent` delta is the
-most honest single number for "how much of my plan did this task cost". Note
-that the window is account-wide, so other Codex sessions running at the same
-time inflate the delta.
-
-The root thread is the largest line item even at `low` reasoning. It stays
-alive for the whole task, polls subagents, and re-reads its context on every
-response. Parallelism trades tokens for latency: every spawned subagent
-re-reads its own context on every response.
-
-The auto-review guardian threads are Codex's own approval reviewer, not part
-of this setup. They are small but not free.
+Compare uncached input, cached input and output separately. Raw tokens
+do not directly measure cost. Allowance windows can change due to other
+sessions and resets. A delta cannot establish an individual task's charge.
+Guardian records are excluded by default. Use --include-guardian to inspect
+recorded activity separately from any billing interpretation.
 
 ## Historical Astra + Luna sample run
 
 One run, one repository, one Codex version. Treat it as a scale reference,
-not a benchmark.
+not a benchmark. It predates the current Astra, Sol, and Luna comparison
+protocol, so do not use it as a current model benchmark.
 
 - Task: cross-component bug fix (file-watcher refresh on external rename) in
   a small TypeScript desktop app, about 16 source files and 6k lines.
@@ -138,36 +139,14 @@ Takeaways from this single run:
 - The Astra root alone accounted for roughly half of all usage while only
   emitting 6.9k output tokens. Orchestration overhead is mostly the root
   staying in the loop.
-- One medium-sized task consumed two thirds of a fresh Plus 5-hour window.
-  If you are on Plus, expect one or two orchestrated tasks per window, and
-  use the `routine-coding.md` preset or root-only mode for small edits.
 
 ## Reducing usage
 
-In rough order of impact:
-
-- On Plus, the installer keeps the root on Terra at high reasoning. If usage
-  is too high, lower the root reasoning effort or explicitly switch the root
-  to Luna; for manual setups see `plus-plan.md`:
-
-  ```toml
-  # Root
-  model = "gpt-5.6-terra"
-  model_reasoning_effort = "high"
-  ```
-
-- Do not use a Scout or parallel workflow for simple tasks. Use `$jackloom`
-  with `Mode: fast`, or let `Mode: auto` select it when the path is clear.
-- Keep `max_concurrent_threads_per_session` low. Each extra concurrent
-  subagent is a second full context being re-read on every response.
-- Ask subagents for short reports. The skill's "cost and context discipline"
-  section exists because raw logs pasted into the root are re-read by the
-  root on every subsequent response.
-- Skip the reviewer for low-risk changes. It is Terra, and it re-reads the
-  diff and surrounding context.
-- Lower Luna to `low` reasoning for explorer and tester roles; output and
-  reasoning tokens are a small share of the total, so this mainly shortens
-  wall time.
+- Use Eco for routine work or stay with the root for a known fast fix.
+- Send bounded evidence instead of full logs. Reuse a relevant agent.
+- Retain independent review for high-risk changes even in Eco.
+- Measure representative runs before estimating savings. Historical samples
+  cannot predict the number of tasks remaining on a current plan.
 
 ## Contributing results
 

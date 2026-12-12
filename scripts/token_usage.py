@@ -8,7 +8,7 @@ thread, role, and model.
 
 Usage:
   scripts/token_usage.py --list [--date YYYY-MM-DD]
-  scripts/token_usage.py --root <root-thread-id-or-prefix> [--format md|json]
+  scripts/token_usage.py --root <root-thread-id-or-prefix> [--turn latest|<turn-id-prefix>] [--format md|json]
   scripts/token_usage.py --latest
 
 Standard library only. Read-only: it never modifies the session files.
@@ -93,14 +93,27 @@ def thread_role(meta: dict) -> tuple[str, str]:
     return meta.get("thread_source") or "unknown", ""
 
 
-def analyze_thread(path: Path, meta: dict) -> dict:
+def in_window(ts: datetime | None, window: tuple[datetime, datetime | None] | None) -> bool:
+    if window is None:
+        return True
+    if ts is None:
+        return False
+    start, end = window
+    return ts >= start and (end is None or ts < end)
+
+
+def analyze_thread(
+    path: Path,
+    meta: dict,
+    window: tuple[datetime, datetime | None] | None = None,
+) -> dict:
     role, nickname = thread_role(meta)
     per_model: dict[str, dict[str, int]] = defaultdict(empty_usage)
     responses: dict[str, int] = defaultdict(int)
     model = None
     effort = None
-    first_ts = parse_ts(meta.get("timestamp"))
-    last_ts = first_ts
+    first_ts = None
+    last_ts = None
     last_total = None
     rate_first = None
     rate_last = None
@@ -112,10 +125,18 @@ def analyze_thread(path: Path, meta: dict) -> dict:
             except json.JSONDecodeError:
                 continue
             ts = parse_ts(obj.get("timestamp"))
-            if ts and (last_ts is None or ts > last_ts):
-                last_ts = ts
             kind = obj.get("type")
             payload = obj.get("payload") or {}
+            # A reused child can start this window with earlier model context.
+            if kind == "turn_context" and window and ts and ts < window[0]:
+                model = payload.get("model") or model
+                effort = payload.get("effort") or effort
+            if not in_window(ts, window):
+                continue
+            if ts and (first_ts is None or ts < first_ts):
+                first_ts = ts
+            if ts and (last_ts is None or ts > last_ts):
+                last_ts = ts
             if kind == "turn_context":
                 model = payload.get("model") or model
                 effort = payload.get("effort") or effort
@@ -124,7 +145,7 @@ def analyze_thread(path: Path, meta: dict) -> dict:
             ):
                 # One record per model response; `usage` is the per-response delta.
                 usage = payload.get("usage") or {}
-                key = model or "unknown"
+                key = model or payload.get("model") or "unknown"
                 add_usage(per_model[key], usage)
                 responses[key] += 1
             elif kind == "event_msg":
@@ -141,7 +162,7 @@ def analyze_thread(path: Path, meta: dict) -> dict:
 
     # Older Codex builds may not emit token_usage_record; fall back to the
     # cumulative counter attributed to the last active model.
-    if not per_model and last_total:
+    if window is None and not per_model and last_total:
         add_usage(per_model[model or "unknown"], last_total)
 
     return {
@@ -175,6 +196,43 @@ def collect_sessions(sessions_dir: Path, date: str | None) -> dict[str, list[tup
     return sessions
 
 
+def root_turns(path: Path) -> list[tuple[str, datetime]]:
+    turns = []
+    try:
+        with path.open("r", encoding="utf-8") as fh:
+            for line in fh:
+                try:
+                    obj = json.loads(line)
+                except json.JSONDecodeError:
+                    continue
+                payload = obj.get("payload") or {}
+                if obj.get("type") != "event_msg" or payload.get("type") != "task_started":
+                    continue
+                turn_id = payload.get("turn_id") or obj.get("turn_id")
+                ts = parse_ts(obj.get("timestamp"))
+                if turn_id and ts:
+                    turns.append((str(turn_id), ts))
+    except OSError:
+        return []
+    return sorted(turns, key=lambda item: item[1])
+
+
+def select_turn(path: Path, selector: str) -> tuple[str, tuple[datetime, datetime | None]]:
+    turns = root_turns(path)
+    if not turns:
+        raise ValueError("root session has no task_started turn records")
+    if selector == "latest":
+        index = len(turns) - 1
+    else:
+        matches = [i for i, (turn_id, _) in enumerate(turns) if turn_id.startswith(selector)]
+        if len(matches) != 1:
+            raise ValueError(f"--turn matched {len(matches)} root turns; give a longer prefix")
+        index = matches[0]
+    turn_id, start = turns[index]
+    end = turns[index + 1][1] if index + 1 < len(turns) else None
+    return turn_id, (start, end)
+
+
 def is_guardian(role: str) -> bool:
     return role in {"guardian", "guardian_review"}
 
@@ -196,7 +254,12 @@ def fmt_duration(start: datetime | None, end: datetime | None) -> str:
     return f"{seconds // 60}m{seconds % 60:02d}s"
 
 
-def render_markdown(root_id: str, threads: list[dict], include_guardian: bool) -> str:
+def render_markdown(
+    root_id: str,
+    threads: list[dict],
+    include_guardian: bool,
+    turn_id: str | None = None,
+) -> str:
     root = next((t for t in threads if t["role"] == "root"), None)
     counted = [t for t in threads if include_guardian or not is_guardian(t["role"])]
     skipped = [t for t in threads if t not in counted]
@@ -211,6 +274,12 @@ def render_markdown(root_id: str, threads: list[dict], include_guardian: bool) -
     if root:
         lines.append(f"- cwd: `{root['cwd']}`")
         lines.append(f"- codex: `{root['cli_version']}`")
+    if turn_id:
+        lines.append(f"- turn: `{turn_id}` (records timestamped within this root turn, including child threads)")
+        lines.append(
+            "- limitation: per-turn totals require token_usage_record entries. Older logs without those records "
+            "are shown as zero rather than using cumulative counters. Rate-limit percentages remain account-wide."
+        )
     lines.append(f"- threads: {len(threads)} ({len(counted)} counted, {len(skipped)} auto-review skipped)")
     lines.append(f"- wall time: {wall}")
     if root and root["rate_first"] and root["rate_last"]:
@@ -273,7 +342,12 @@ def render_markdown(root_id: str, threads: list[dict], include_guardian: bool) -
     return "\n".join(lines)
 
 
-def to_json(root_id: str, threads: list[dict], include_guardian: bool) -> str:
+def to_json(
+    root_id: str,
+    threads: list[dict],
+    include_guardian: bool,
+    turn_id: str | None = None,
+) -> str:
     def clean(t: dict) -> dict:
         out = dict(t)
         out["started"] = t["started"].isoformat() if t["started"] else None
@@ -281,7 +355,14 @@ def to_json(root_id: str, threads: list[dict], include_guardian: bool) -> str:
         out["counted"] = include_guardian or not is_guardian(t["role"])
         return out
 
-    return json.dumps({"root": root_id, "threads": [clean(t) for t in threads]}, indent=2)
+    result = {"root": root_id, "threads": [clean(t) for t in threads]}
+    if turn_id:
+        result["turn"] = turn_id
+        result["limitations"] = [
+            "Per-turn totals require token_usage_record entries. Older logs without them have no cumulative fallback.",
+            "Rate-limit percentages are account-wide and cannot be attributed to this turn.",
+        ]
+    return json.dumps(result, indent=2)
 
 
 def list_sessions(sessions: dict[str, list[tuple[Path, dict]]], limit: int) -> None:
@@ -307,6 +388,7 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--limit", type=int, default=20, help="Rows to show with --list.")
     parser.add_argument("--root", help="Root thread id (or unique prefix) to report on.")
     parser.add_argument("--latest", action="store_true", help="Report on the most recent session that spawned subagents.")
+    parser.add_argument("--turn", help="Restrict a --root report to latest or a unique root turn id prefix.")
     parser.add_argument("--include-guardian", action="store_true", help="Count Codex auto-review threads in totals.")
     parser.add_argument("--format", choices=("md", "json"), default="md")
     args = parser.parse_args(argv)
@@ -322,8 +404,13 @@ def main(argv: list[str]) -> int:
         return 1
 
     if args.list:
+        if args.turn:
+            parser.error("--turn requires --root and cannot be used with --list")
         list_sessions(sessions, args.limit)
         return 0
+
+    if args.turn and not args.root:
+        parser.error("--turn requires --root")
 
     root_id = None
     if args.root:
@@ -347,14 +434,29 @@ def main(argv: list[str]) -> int:
         parser.print_help()
         return 2
 
-    threads = [analyze_thread(path, meta) for path, meta in sessions[root_id]]
+    turn_id = None
+    window = None
+    if args.turn:
+        root_item = next(((path, meta) for path, meta in sessions[root_id] if meta.get("id") == root_id), None)
+        if not root_item:
+            print("root session file not found", file=sys.stderr)
+            return 1
+        try:
+            turn_id, window = select_turn(root_item[0], args.turn)
+        except ValueError as exc:
+            print(str(exc), file=sys.stderr)
+            return 2
+
+    threads = [analyze_thread(path, meta, window) for path, meta in sessions[root_id]]
+    if window:
+        threads = [t for t in threads if t["role"] == "root" or t["per_model"] or t["cumulative_total"]]
     order = {"root": 0}
     threads.sort(key=lambda t: (order.get(t["role"], 1), t["started"] or datetime.max.replace(tzinfo=timezone.utc)))
 
     if args.format == "json":
-        print(to_json(root_id, threads, args.include_guardian))
+        print(to_json(root_id, threads, args.include_guardian, turn_id))
     else:
-        print(render_markdown(root_id, threads, args.include_guardian))
+        print(render_markdown(root_id, threads, args.include_guardian, turn_id))
     return 0
 
 

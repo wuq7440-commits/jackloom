@@ -1,88 +1,38 @@
-# JackLoom — Adaptive Agent Workflow
+# JackLoom 2.1
 
-A configurable Codex setup where GPT-5.6 Terra is the root/orchestrator and reviewer, while GPT-5.6 Luna is the default and pinned model for execution subagents.
+JackLoom gives Codex a project-level policy for deciding when to delegate.
+GPT-6.3 Astra handles routine development, testing and self-review on its own.
+You can work across several files or a full UI/API change without starting
+another agent.
 
-The installer asks which Codex plan you are on. Both plans install GPT-5.6 Terra at high reasoning. Subagent roles are identical on both plans, except the reviewer is pinned to GPT-5.6 Terra.
+**中文速览** · 默认由主控独立完成日常开发。明确要求全程单体时，在提示中写
+`Mode: solo`。需要协作时，默认的 Balanced 档最多允许 3 个子智能体并发。
+已有项目升级前请保留自己的 `AGENTS.md`，检查安装器列出的覆盖范围。
 
-## Upstream attribution
+[Install](#project-setup) · [Choose a mode](#using-the-skill) · [Switch profiles](#project-profiles) · [Measure usage](#measure-usage)
 
-JackLoom is a derivative work that was inspired by
-[donvito/codex-astra-luna-orchestrator](https://github.com/donvito/codex-astra-luna-orchestrator).
-It keeps the upstream Apache License 2.0 and adds the JackLoom routing model,
-documentation, installers, and verification scripts. The upstream project and
-its contributors do not endorse this derivative.
+## What's new in 2.1
 
-## Layout
-
-```text
-.
-├── .codex/
-│   ├── config.toml         (Pro: Terra root)
-│   ├── config.plus.toml    (Plus: Terra high root; installed as config.toml)
-│   └── agents/
-│       ├── explorer.toml
-│       ├── worker.toml
-│       ├── tester.toml
-│       ├── reviewer.toml
-│       └── researcher.toml
-├── .agents/
-│   └── skills/
-│       └── jackloom/
-│           └── SKILL.md
-├── guides/
-│   ├── fast-iteration.md
-│   ├── complex-repo-work.md
-│   ├── routine-coding.md
-│   ├── full-orchestration.md
-│   ├── plus-plan.md
-│   ├── token-usage.md
-│   └── jackloom-routing.md
-├── scripts/
-│   └── token_usage.py
-├── AGENTS.md
-├── NOTICE
-├── setup.sh
-├── setup.ps1
-└── LICENSE
-```
-
-## Main configuration knobs
-
-Edit `.codex/config.toml`:
-
-```toml
-model = "gpt-5.6-terra"
-model_reasoning_effort = "high"
-
-[agents]
-enabled = true
-max_concurrent_threads_per_session = 4
-default_subagent_model = "gpt-5.6-luna"
-default_subagent_reasoning_effort = "medium"
-```
-
-`.codex/config.plus.toml` uses a Terra root at high reasoning:
-
-```toml
-model = "gpt-5.6-terra"
-model_reasoning_effort = "high"
-```
-
-The installer writes whichever one matches your plan to `.codex/config.toml`
-in the target repository; `config.plus.toml` itself is never installed.
-
-Each role file is explicitly pinned to its intended model: Luna for explorer, worker, tester, and researcher; Terra for reviewer. This means changing only `default_subagent_model` will affect generic spawned agents, but not the named roles.
-
-If you want one knob to control all subagents, remove the `model` and `model_reasoning_effort` overrides from each `.codex/agents/*.toml` file.
-
-Then the named roles inherit the `[agents]` defaults.
+- **Solo by default.** The root investigates first. Automatic routing can add
+  an explorer for a specific blocker or split independent work once the
+  shared contract and file ownership are clear.
+- **Independent review for high-risk changes.** Database migrations, destructive
+  data changes, permissions, payments, production configuration, security and
+  major architecture changes require a separate review. Project approval
+  stages still apply.
+- **Three collaboration budgets.** Eco, Balanced and Deep set model choices
+  and concurrency ceilings. A budget never triggers delegation by itself.
+- **Per-turn reports.** Inspect one request and its child activity in a long
+  session using local Codex logs.
 
 ## Project setup
 
-Clone this repository:
+Use Python 3.11+ (`python` on Windows, `python3` or `python` on POSIX).
+Check that your Codex environment offers the models in the selected profile.
+Use `python3` in the commands below if your system requires it.
 
 ```bash
-git clone https://github.com/WQJ-JS/jackloom.git
+git clone https://github.com/wuq7440-commits/jackloom.git
 cd jackloom
 ```
 
@@ -120,18 +70,10 @@ example:
 Target repository path: ../my-project
 ```
 
-Next, choose your Codex plan:
-
-```text
-Codex plan:
-  1) Pro  - GPT-5.6 Terra orchestrates, GPT-5.6 Luna executes, GPT-5.6 Terra reviews
-  2) Plus - GPT-5.6 Terra (high reasoning) orchestrates, GPT-5.6 Luna executes, GPT-5.6 Terra reviews
-Select plan [1/2] (default 1):
-```
-
-This only affects which root configuration is written to `.codex/config.toml`.
-Agent role files are the same on both plans: explorer, worker, tester, and
-researcher run on Luna; the reviewer runs on Terra on Plus as well.
+Both plan choices install Balanced. The Plus template remains for
+compatibility with existing installer prompts. Verify the installed profile
+before starting a session. Keep your own AGENTS.md if it contains business
+rules and merge the Solo and review instructions from this repository.
 
 The installer then asks whether to install each component:
 
@@ -162,132 +104,116 @@ If the target already has `.agents/skills/astra-orchestrator`, the installer
 keeps it by default after installing JackLoom. It offers a separate opt-in
 removal only for a regular directory without symbolic links or junctions.
 
-See `guides/` for copy-paste model presets and the Terra + Luna topology. The
-guides are intentionally separate from the installers so you can review and
-adapt settings for your Codex version without changing a global config
-automatically.
 
-## Personal/global setup
+### Upgrade an existing project
 
-For agents, copy the TOML files to:
+Installed files are local copies. Updating this repository leaves existing
+projects unchanged until you rerun the installer. Review your target diff
+first, then update the JackLoom checkout and rerun the installer above.
+If the project has custom instructions, skip the `AGENTS.md` overwrite
+and merge [the routing rules](AGENTS.md) manually. Review local permission
+settings before accepting a `.codex` overwrite.
 
-```text
-~/.codex/agents/
+From the target project, verify the fresh Balanced installation and inspect
+the changes before opening a new Codex session.
+
+```sh
+python .codex/jackloom.py --check balanced
+git status --short
+git diff -- .codex .agents AGENTS.md
 ```
-
-For the skill, copy the skill folder to:
-
-```text
-~/.agents/skills/jackloom/
-```
-
-Merge the settings from `.codex/config.toml` (Pro) or `.codex/config.plus.toml`
-(Plus) into your existing:
-
-```text
-~/.codex/config.toml
-```
-
-Do not blindly overwrite your existing global config if you already have MCP servers, providers, permissions, or other settings.
 
 ## Using the skill
 
-Codex may select the skill automatically when the task matches its description.
+Write ordinary requests as usual. To choose a mode explicitly, start a
+prompt with `$jackloom` and a mode directive.
 
-You can also invoke it explicitly from Codex CLI or the IDE extension with:
+| Mode | What Codex does |
+| --- | --- |
+| `auto` (default) | Starts alone and delegates only when a routing condition applies. |
+| `solo` | Keeps the entire task on the root. Reports any required independent review as pending. |
+| `analyze` | Assesses the work and recommends an approach. Ask for analysis only to stop before implementation. |
+| `fast` | Makes a known, low-risk change and runs focused checks directly. |
+| `vertical` | Keeps a coupled change with one implementation owner. |
+| `parallel` | Splits independent work after documenting shared behavior, ownership and verification. |
 
 ```text
 $jackloom
+Mode: solo
+Trace the login failure and run the smallest relevant regression test.
 ```
 
-Example prompt:
+These are instructions for Codex. The project keeps agent tools available
+for tasks that need them. See [routing examples](guides/jackloom-routing.md).
 
-```text
-$jackloom
+## Project profiles
 
-Mode: analyze
-Assess whether the new invoice export endpoint should use one owner or
-parallel work. Do not implement it yet.
+The installer selects **Balanced**. The configured model IDs are
+`gpt-6.3-astra`, `gpt-6.2-sol` and `gpt-6-luna`. Limits count concurrent
+children and exclude the root.
+
+| Profile | Root | Explorer, tester, researcher | Worker | Reviewer | Max children |
+| --- | --- | --- | --- | --- | --- |
+| eco | Astra medium | Luna medium | Luna medium | Astra high | 2 |
+| balanced | Astra medium | Luna medium | Sol medium | Astra high | 3 |
+| deep | Astra high | Sol medium | Astra high | Astra xhigh | 4 |
+
+Run from an installed project with Python 3.11+. The switcher validates
+all six TOML files before writing. It updates tracked project files, so
+review the diff before sharing it. It leaves permissions and global settings
+alone. Start a new session after a persistent switch.
+
+```sh
+python .codex/jackloom.py --apply eco
+python .codex/jackloom.py --check eco
 ```
 
-`Mode: auto` is the default. Use `fast` for a small, known change,
-`vertical` for a coupled end-to-end chain, and `parallel` only after the root
-has frozen the shared contract. See
-[`guides/jackloom-routing.md`](guides/jackloom-routing.md) for the Routing
-Scout contract and examples.
+To switch again, replace `eco` with `deep` or `balanced`. Restore the
+installer defaults with the following command.
 
-## Suggested topology
-
-```text
-                 GPT-5.6 Terra
-             root / orchestrator
-                      |
-      +---------------+---------------+
-      |               |               |
-   explorer          worker         researcher
-     Luna             Luna             Luna
-      |               |
-      +-------+-------+
-              |
-           tester
-            Luna
-              |
-          reviewer
-           Terra
-              |
-              v
-         GPT-5.6 Terra
-      integrate + verify
+```sh
+python .codex/jackloom.py --apply balanced
 ```
 
-## Tuning
+For one task, ask for Eco, Balanced or Deep in the prompt. This guides
+delegation within available roles and limits. The running root model is fixed.
+Both installers normalize the staged copy to Balanced before installing.
 
-For cheaper/faster runs:
-- set Terra reasoning to `medium`
-- set Luna reasoning to `low` or `medium`
-- use 3-4 concurrent threads
+## Measure usage
 
-For larger codebases:
-- keep Terra at `high`
-- keep Luna at `medium`
-- use 6-8 concurrent threads, only when tasks are actually independent
+Run these commands in the JackLoom checkout. List sessions first, then
+replace `ROOT_ID` with the reported ID of the session you want to inspect.
 
-For strict parent/child separation:
-- keep explorer/reviewer/researcher read-only
-- keep worker/tester workspace-write
-- leave the root in workspace-write so it can integrate changes
-
-## Token usage
-
-Orchestration is not free: the root stays in the loop for the whole task and
-every subagent carries its own context. Usage depends on repository size and
-task shape, so there is no single number. `scripts/token_usage.py` reads the
-rollout logs Codex already writes under `~/.codex/sessions` and reports usage
-per thread, role, and model, plus the change in your 5-hour and 7-day rate
-limit windows:
-
-```bash
-scripts/token_usage.py --list --date 2026-09-07
-scripts/token_usage.py --latest --date 2026-09-07
+```sh
+python scripts/token_usage.py --list
+python scripts/token_usage.py --root ROOT_ID --turn latest
+python scripts/token_usage.py --root ROOT_ID --format json
 ```
 
-See [`guides/token-usage.md`](guides/token-usage.md) for a measurement
-protocol, one sample run with real numbers, and tips for reducing usage.
+Turn reports use timestamped response records, including child responses
+in the same time window. Older logs may lack these records. Account-wide
+allowance changes can include unrelated activity. See the
+[measurement guide](guides/token-usage.md) before estimating savings.
 
-Plus users who choose Terra use the high-reasoning preset; for a
-manual or global setup see [`guides/plus-plan.md`](guides/plus-plan.md):
+## Verify the source checkout
 
-```toml
-# Root
-model = "gpt-5.6-terra"
-model_reasoning_effort = "high"
+Run the Python suite and static checks, then the installer test for your
+platform. The PowerShell installer test uses Windows PowerShell.
+
+```sh
+python -B -m unittest discover -s tests
+pwsh -File tests/verify-jackloom.ps1
+pwsh -File tests/verify-jackloom-installer.ps1
+sh tests/verify-jackloom-installer.sh
 ```
 
-## Important behavior
+## Upstream attribution
 
-Explicit model choices during a spawn override `[agents]` defaults. Custom agent files that specify `model` or `model_reasoning_effort` also take precedence over inherited defaults.
-
-The execution role files are pinned to Luna intentionally, while the reviewer is pinned to Terra for independent final review. Terra remains the orchestrator unless you deliberately change the role configuration.
+JackLoom is a derivative work that was inspired by
+[donvito/codex-astra-luna-orchestrator](https://github.com/donvito/codex-astra-luna-orchestrator).
+It keeps the upstream Apache License 2.0 and adds the JackLoom routing model,
+documentation, installers, and verification scripts. The upstream project and
+its contributors do not endorse this derivative.
 
 ## License
 

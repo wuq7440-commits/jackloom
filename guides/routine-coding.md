@@ -1,17 +1,14 @@
-# Routine Coding
+# Routine coding
 
-Choose this preset for predictable, routine coding tasks where lower cost and
-faster orchestration are preferred.
+Use Mode: auto. The root handles routine development and tests alone. Use Mode: solo to prohibit all delegation.
 
-Add or merge this into:
+For a single task, request Balanced in your prompt. For a persistent
+project switch, run these commands in the installed project with Python 3.11+
+and start a new session.
 
-`~/.codex/config.toml`
-
-```toml
-model = "gpt-5.6-luna"
-model_reasoning_effort = "medium"
-service_tier = "fast"
+```sh
+python .codex/jackloom.py --apply balanced
+python .codex/jackloom.py --check balanced
 ```
 
-If your Codex version does not support `service_tier`, remove that line and
-keep the model and reasoning settings.
+See [profile settings](../README.md#project-profiles) and [routing](jackloom-routing.md).

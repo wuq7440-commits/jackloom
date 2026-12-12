@@ -56,6 +56,12 @@ try {
     Assert-True (Test-Path -LiteralPath (Join-Path $target '.agents/skills/jackloom/SKILL.md')) 'Fresh install must add JackLoom.'
     Assert-True (-not (Test-Path -LiteralPath (Join-Path $target '.agents/skills/astra-orchestrator'))) 'Fresh install must not add the legacy skill.'
 
+    foreach ($file in @('config.toml', 'agents/worker.toml', 'agents/reviewer.toml', 'jackloom.py')) {
+        $expected = Get-FileHash -LiteralPath (Join-Path $repositoryRoot ".codex/$file")
+        $actual = Get-FileHash -LiteralPath (Join-Path $target ".codex/$file")
+        Assert-True ($actual.Hash -eq $expected.Hash) "Unexpected installed profile file $file."
+    }
+
     $legacyPath = Join-Path $target '.agents/skills/astra-orchestrator'
     New-Item -ItemType Directory -Path $legacyPath -Force | Out-Null
     Set-Content -LiteralPath (Join-Path $legacyPath 'SKILL.md') -Value 'local legacy content' -NoNewline
