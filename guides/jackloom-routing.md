@@ -24,6 +24,18 @@ routing.
 | `analyze` | You want evidence before choosing | Root prepares the Routing Card. An independent Scout is opt-in. |
 | `auto` | You did not choose a mode | Stay solo except for a concrete diagnostic blocker, valuable independent work, explicit collaboration or mandatory review. |
 
+## Auto routing examples
+
+| Request and evidence | Expected behavior |
+| --- | --- |
+| Draft a message for a migration or show its diff | Root only. No change is being delivered. |
+| Commit a label fix in AuthConfig with an unrelated unstaged migration | Root checks staged scope and leaves the migration alone. |
+| Push several commits including an unreviewed permission change | Check the outgoing range and require independent review for the permission change. |
+| Commit an already approved migration with identical behavior and dependencies | Reuse matching independent evidence if the project allows it. |
+| Push after a relevant dependency changed | Reassess the affected behavior and review any uncovered high-risk interactions. |
+| Project requires fresh review or user asks for independent review | Follow the requirement even for a small diff. |
+| Explicit Solo with an unmet approval gate | Keep the gate pending and report it without delegation. |
+
 ## Routing Scout
 
 The Scout reuses the existing read-only `explorer` profile. It does not edit

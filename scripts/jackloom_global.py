@@ -14,7 +14,7 @@ import tomllib
 from datetime import datetime, timezone
 
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = "2.2.0"
+VERSION = "2.3.0"
 SKILL = Path(".agents/skills/jackloom/SKILL.md")
 ROLES = ("explorer", "worker", "tester", "researcher", "reviewer")
 

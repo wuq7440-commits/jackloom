@@ -1,6 +1,7 @@
 import contextlib
 import io
 from pathlib import Path
+import shutil
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -44,6 +45,32 @@ class GlobalInstall(unittest.TestCase):
         before["config"] += b"\n[new]\na=1\n"
         before["instructions"] += b"\nnew note"
         self.assertEqual(before, self.target().before)
+
+    def test_upgrade_routing_from_22(self):
+        old = self.home / "previous"
+        shutil.copytree(jl.ROOT / ".codex", old / ".codex")
+        (old / jl.SKILL).parent.mkdir(parents=True)
+        (old / jl.SKILL).write_text("# JackLoom 2.2")
+        (old / "AGENTS.md").write_text("# Project\nStart with zero subagents.")
+        self.notes.write_bytes(b"Local approval rules")
+        with patch.object(jl, "ROOT", old), patch.object(jl, "VERSION", "2.2.0"):
+            self.target().change("install")
+        previous = self.target().before
+        self.target().change("update")
+        current = self.target()
+        self.assertEqual(current.state["version"], "2.3.0")
+        self.assertEqual({k for k in previous if previous[k] != current.before[k]},
+                         {"instructions", "skill", "state"})
+        for key in ("instructions", "skill"):
+            policy = " ".join(current.before[key].decode().split())
+            self.assertIn("Git status, diff, commit messages, commits, ordinary pushes", policy)
+            self.assertIn("Start a Reviewer only for an explicit independent review request", policy)
+            self.assertIn("concrete high-risk change still awaiting review", policy)
+            self.assertIn("Reuse documented, successful independent review", policy)
+        self.assertIn(b"require independent read-only Astra review", current.before["skill"])
+        self.assertEqual(current.plan("update", []), current.before)
+        current.change("uninstall")
+        self.assertEqual(self.notes.read_bytes(), b"Local approval rules")
 
     def test_preserve_agent_keys(self):
         self.config.write_bytes(b"[agents] # existing\r\nmax_threads=1\r\n")

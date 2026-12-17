@@ -1,6 +1,6 @@
-# JackLoom 2.2
+# JackLoom 2.3
 
-[**中文完整使用指南**](guides/usage-zh.md) · [从 2.1 升级](guides/usage-zh.md#upgrade) · [常见问题与恢复](guides/usage-zh.md#troubleshooting)
+[**中文完整使用指南**](guides/usage-zh.md) · [从旧版升级](guides/usage-zh.md#upgrade) · [常见问题与恢复](guides/usage-zh.md#troubleshooting)
 
 JackLoom gives Codex a user or project policy for deciding when to delegate.
 GPT-6.3 Astra handles routine development, testing and self-review on its own.
@@ -16,7 +16,7 @@ another agent.
 
 ## Global setup
 
-Version 2.2 adds a user installation for existing and future projects.
+A user installation covers existing and future projects.
 Use Python 3.11+ from a trusted checkout. On Windows, global writes require
 3.11.10 or later in the 3.11 series, 3.12.4 or later in the 3.12 series,
 or 3.13+. Use `python3` where needed.
@@ -73,6 +73,12 @@ Backups remain after uninstall and may contain sensitive settings. Keep
 them private.
 
 ## Routing behavior
+
+**New in 2.3.** In auto, the root handles ordinary Git operations, small
+fixes, documentation and existing tests directly. A commit or push alone
+never calls a Reviewer. Inspect the staged diff or outgoing range for any
+outstanding review requirement. Reuse verified independent review of unchanged
+work when allowed. See the [routing examples](guides/jackloom-routing.md).
 
 - **Solo by default.** The root investigates first. Automatic routing can add
   an explorer for a specific blocker or split independent work once the

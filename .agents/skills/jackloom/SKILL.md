@@ -3,7 +3,7 @@ name: jackloom
 description: Use JackLoom for explicit routing requests, meaningful collaboration or high-risk independent review. Skip this skill for ordinary single-agent work. Supports 单体模式, 节省模式, 均衡模式 and 深度模式.
 ---
 
-# JackLoom 2.2
+# JackLoom 2.3
 
 ## Solo by default
 
@@ -23,6 +23,29 @@ correctness benefit and a frozen contract. If uncertain, stay solo.
 For diagnosis start with one read-only explorer. For risk alone, implement
 with the root and request only the independent reviewer. End delegation
 when its purpose is met. Respect runtime rules and user restrictions.
+
+## Routine operations in auto
+
+Handle Git status, diff, commit messages, commits, ordinary pushes, docs,
+small fixes, startup and existing tests directly. Skip Scouts, routing reports
+and extra verification agents. For a commit inspect the intended staged diff.
+For a push inspect the outgoing range and destination. Preserve unrelated work.
+For read-only questions and message drafting, report relevant concerns directly.
+If the task expands, reassess only the new work.
+
+Start a Reviewer only for an explicit independent review request, a project
+requirement or a concrete high-risk change still awaiting review. Identify the
+specific behavior and affected path or applicable rule first. Git actions,
+filenames, keywords, file count, diff size and generic caution alone never
+trigger review. Apply required gates even to pre-existing changes in scope.
+Explicit Solo still leaves any unmet independent review pending.
+
+Reuse documented, successful independent review when project rules allow.
+Compare the reviewed revision or diff with the current scope, behavior and
+relevant dependencies. A new commit ID alone does not invalidate evidence.
+Self-review, passing tests and unverified claims cannot satisfy this gate.
+If evidence is missing or stale, review the uncovered high-risk changes and
+affected interactions. Keep unresolved findings open until verified.
 
 ## Budget and approvals
 
@@ -177,7 +200,7 @@ Frozen Contract
 Only then assign bounded, non-overlapping work. Use explorer for read-only
 mapping, worker for an owned implementation surface, tester for independent
 verification, researcher for current external facts, and reviewer for a
-read-only post-change review when its value exceeds the cost.
+read-only post-change review only under the Reviewer rules above.
 
 The root remains responsible for architecture, conflict resolution,
 integration, and final verification. Do not send two implementation agents to
@@ -201,7 +224,7 @@ the same files without an explicit sequential hand-off.
   Read-only investigation and routine queries do not trigger this gate.
   Provide the diff, affected callers, acceptance checks and residual risks.
 - Fix material findings with the owner, rerun affected tests and request a
-  targeted re-review. After two unresolved rounds, report the blocker. If
+  targeted re-review for an existing independent review. After two unresolved rounds, report the blocker. If
   required review is unavailable, explicitly mark review incomplete.
 - Finish with VERIFY. Confirm actual results, untested boundaries and
   remaining risks. Report measured token usage only when requested or useful,

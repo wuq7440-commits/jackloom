@@ -1,4 +1,4 @@
-# JackLoom 2.2 | Solo by default. The thread limit is a ceiling for collaboration.
+# JackLoom 2.3 | Solo by default. The thread limit is a ceiling for collaboration.
 # Run python .codex/jackloom.py --check before starting a fresh session.
 model = "gpt-6.3-astra"
 model_reasoning_effort = "medium"
